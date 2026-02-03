@@ -37,48 +37,48 @@ export default function SetupProfile({ session, onComplete }) {
   }, [session.user.id]);
 
   const handleUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+  const file = e.target.files[0];
+  if (!file) return;
 
-    try {
-      setUploading(true);
+  try {
+    setUploading(true);
 
-      // STEP 1: PRE-SAVE TEXT DATA
-      // We push the current text state to Supabase so it's waiting for us if the page reloads
-      await supabase.from('profiles').upsert({
-        id: session.user.id,
-        full_name: name,
-        ig_handle: ig,
-        bio: bio,
-        year: year,
-        gender: gender,
-        preference: preference,
-        updated_at: new Date(),
-      });
+    // STEP 1: PRE-SAVE TEXT DATA 
+    // We save the text now so if the phone refreshes during the heavy camera process, 
+    // the data is already in the database.
+    await supabase.from('profiles').upsert({
+      id: session.user.id,
+      full_name: name,
+      ig_handle: ig,
+      bio: bio,
+      year: year,
+      gender: gender,
+      preference: preference,
+      updated_at: new Date(),
+    });
 
-      // STEP 2: UPLOAD PHOTO
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${session.user.id}-${Date.now()}.${fileExt}`;
-      const { error: uploadError } = await supabase.storage
-        .from('avatars')
-        .upload(fileName, file, { upsert: true });
+    // STEP 2: UPLOAD PHOTO
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${session.user.id}-${Date.now()}.${fileExt}`;
+    const { error: uploadError } = await supabase.storage
+      .from('avatars')
+      .upload(fileName, file, { upsert: true });
 
-      if (uploadError) throw uploadError;
+    if (uploadError) throw uploadError;
 
-      // STEP 3: UPDATE PHOTO URL & PREVIEW
-      const { data } = supabase.storage.from('avatars').getPublicUrl(fileName);
-      setPhotoUrl(data.publicUrl);
-      
-      // Save the URL to the DB immediately
-      await supabase.from('profiles').update({ photo_url: data.publicUrl }).eq('id', session.user.id);
+    // STEP 3: UPDATE PHOTO URL & PREVIEW
+    const { data } = supabase.storage.from('avatars').getPublicUrl(fileName);
+    setPhotoUrl(data.publicUrl);
+    
+    // Save the URL to the DB immediately
+    await supabase.from('profiles').update({ photo_url: data.publicUrl }).eq('id', session.user.id);
 
-    } catch (error) {
-      alert('Upload Issue: ' + error.message);
-    } finally {
-      setUploading(false);
-    }
-  };
-
+  } catch (error) {
+    alert('Upload Issue: ' + error.message);
+  } finally {
+    setUploading(false);
+  }
+};
   const saveProfile = async () => {
     if (!name || !ig || !photoUrl || !year || !gender || !preference) {
       return alert("Wait! We need your details and photo to join the feed.");
