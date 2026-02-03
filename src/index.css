@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+body {
+  margin: 0;
+  background-color: #f3f4f6; /* Nice light gray */
+  display: block;            /* Fixes the centring issue from Vite */
+}
